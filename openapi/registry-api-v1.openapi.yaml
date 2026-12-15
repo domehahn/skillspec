@@ -241,6 +241,17 @@ paths:
         lockfile generation.
 
         Requires the 'resolve' capability.
+
+        **Policy resolution (evidence contract).** A registry that implements the evidence
+        contract resolves by the single policy `verified-evidence`: only versions whose
+        server-derived `signature_status` is `verified`, whose scan `passed` on unexpired
+        signed evidence, that have an accepted evidence reference and are not yanked are
+        candidates. `latest` (like `*` and an empty constraint) is a hint, never a pointer:
+        the highest eligible version wins. An exact version must itself be eligible (409),
+        a floating tag resolves only when its target is eligible, and no eligible match is
+        404 `NO_ELIGIBLE_VERSION`. The response then carries `evidence_digest` and
+        `evidence_url` (see `getVersionEvidence`). Clients must treat a response without
+        `evidence_digest` from a registry that advertises the policy as a failure.
       tags: [versions]
       security: []
       parameters:
@@ -278,8 +289,104 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /skills/{namespace}/{name}/versions/{version}/evidence:
+    get:
+      operationId: listVersionEvidence
+      summary: List the evidence references of a version
+      description: |
+        Index of the immutable evidence references a version points at (`current.scan`,
+        `current.provenance`). Authenticated, and authorised per namespace: the caller needs the
+        `consumer` capability in the version's namespace (the dedicated `consumer` role, or
+        reader/publisher/maintainer/owner/promoter, or an administrator). 410 for yanked,
+        rejected or revoked versions.
+      tags: [security]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/namespace"
+        - $ref: "#/components/parameters/name"
+        - $ref: "#/components/parameters/version"
+      responses:
+        "200":
+          description: Current references
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceListing"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "410":
+          description: Version is yanked, rejected or its signer key was revoked
+
+  /skills/{namespace}/{name}/versions/{version}/evidence/{digest}:
+    get:
+      operationId: getVersionEvidence
+      summary: Fetch a signed evidence envelope by digest
+      description: |
+        Returns exactly the stored signed DSSE envelope bytes, content-addressed by `digest`
+        (`sha256:` + hex sha256 of those bytes, also returned in `X-Evidence-Digest`). The bytes
+        of an accepted reference never change; new evidence is a new reference and the old one
+        answers 410. Consumers MUST check `sha256(body) == digest` and verify the DSSE signature
+        (payloadType `application/vnd.skil.security-evidence.v1+json`, Ed25519 over the PAE)
+        against their own trusted evidence keys before forwarding it to an admission service:
+        the registry is a transport, not a root of trust.
+
+        Authorisation: authenticated token; `consumer` capability in the namespace (tenant).
+        410 for yanked or rejected versions, revoked signer keys, revoked or superseded
+        references. 404 for an unknown digest or a digest that belongs to another version.
+        `forensic=true` is reserved for audited administrator reads.
+      tags: [security]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/namespace"
+        - $ref: "#/components/parameters/name"
+        - $ref: "#/components/parameters/version"
+        - name: digest
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^sha256:[0-9a-f]{64}$"
+        - name: forensic
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: The stored DSSE envelope, byte for byte
+          headers:
+            X-Evidence-Digest:
+              schema:
+                type: string
+            X-Evidence-State:
+              schema:
+                type: string
+                enum: [accepted, superseded, revoked]
+          content:
+            application/vnd.dsse.envelope.v1+json:
+              schema:
+                $ref: "#/components/schemas/DSSEEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "410":
+          description: Version withdrawn, or the reference is revoked or superseded
         "500":
           $ref: "#/components/responses/InternalError"
 
@@ -677,6 +784,13 @@ paths:
                 not_after:
                   type: string
                   format: date-time
+                overlap_hours:
+                  type: integer
+                  minimum: 0
+                  maximum: 720
+                  description: |
+                    Rollover window: the retired key keeps verifying NEW submissions for this long
+                    (never beyond its own not_after). Default 0 retires it immediately.
       responses:
         "201":
           description: Replacement registered, old key retired
@@ -1011,6 +1125,66 @@ components:
         created_at:
           type: string
           format: date-time
+        overlap_until:
+          type: string
+          format: date-time
+          description: A key retired by rotation still verifies new submissions until this instant.
+
+    DSSEEnvelope:
+      type: object
+      required: [payloadType, payload, signatures]
+      properties:
+        payloadType:
+          type: string
+          enum: [application/vnd.in-toto+json, application/vnd.skil.security-evidence.v1+json]
+        payload:
+          type: string
+          description: Base64 payload
+        signatures:
+          type: array
+          items:
+            type: object
+            required: [keyid, sig]
+            properties:
+              keyid:
+                type: string
+              sig:
+                type: string
+
+    EvidenceRef:
+      type: object
+      description: Immutable, content-addressed reference to a signed envelope the registry verified and accepted.
+      properties:
+        seq:
+          type: integer
+          description: Monotonic acceptance order
+        type:
+          type: string
+          enum: [scan, provenance]
+        digest:
+          type: string
+          pattern: "^sha256:[0-9a-f]{64}$"
+        payload_type:
+          type: string
+        subject_digest:
+          type: string
+          description: Package sha256 (hex) the evidence is bound to
+        signer_key_id:
+          type: string
+        status:
+          type: string
+          enum: [accepted, superseded, revoked]
+        accepted_at:
+          type: string
+          format: date-time
+
+    EvidenceListing:
+      type: object
+      properties:
+        current:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/EvidenceRef"
 
     SkillVersion:
       type: object
@@ -1135,6 +1309,24 @@ components:
             type: string
           uniqueItems: true
           example: ["codex", "gitlab-duo"]
+        policy:
+          type: string
+          enum: [verified-evidence]
+          description: Resolution policy that produced this answer (evidence contract).
+        signature_status:
+          type: string
+          enum: [verified]
+        scan_status:
+          type: string
+          enum: [passed]
+        evidence_digest:
+          type: string
+          pattern: "^sha256:[0-9a-f]{64}$"
+          description: Reference of the accepted scan evidence the version was chosen on.
+        evidence_url:
+          type: string
+          format: uri
+          description: Digest-bound retrieval URL of that evidence.
 
     PublishResponse:
       type: object
