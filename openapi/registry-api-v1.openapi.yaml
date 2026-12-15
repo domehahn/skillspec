@@ -47,6 +47,8 @@ tags:
     description: Package download and publish
   - name: governance
     description: Deprecation and yanking
+  - name: security
+    description: Trusted signing keys and server-side signature verification
 
 paths:
   /capabilities:
@@ -309,9 +311,23 @@ paths:
       summary: Publish a new skill version
       description: |
         Uploads a packaged skill artifact and registers it as a new version.
-        The version must not already exist (immutable versioning).
+        The version must not already exist (immutable versioning); a published
+        digest is never replaced.
 
-        Requires authentication. Requires the 'publish' capability.
+        Requires authentication and the namespace `publisher` role (or higher).
+        Publishing never grants namespace ownership: a namespace is claimed only
+        by an administrator adding members.
+
+        Signature status is **derived by the server and never client-supplied**.
+        A version starts `unsigned`. If a DSSE provenance envelope is supplied in
+        the `X-SkillForge-Provenance` header, the registry verifies the Ed25519
+        signature against the public keys an administrator registered for the
+        namespace and checks that the signed in-toto statement names the sha256
+        the registry itself computed from the uploaded bytes. Only then is the
+        version `verified`. An envelope that does not verify aborts the publish
+        with `422 SIGNATURE_REJECTED` and nothing is stored.
+
+        Requires the 'publish' capability.
       tags: [artifacts]
       security:
         - bearerAuth: []
@@ -319,6 +335,15 @@ paths:
         - $ref: "#/components/parameters/namespace"
         - $ref: "#/components/parameters/name"
         - $ref: "#/components/parameters/version"
+        - name: X-SkillForge-Provenance
+          in: header
+          required: false
+          description: |
+            Base64 encoded DSSE envelope (JSON) carrying an in-toto provenance
+            statement, for example the output of `skil provenance create`.
+            Payload type `application/vnd.in-toto+json`.
+          schema:
+            type: string
       requestBody:
         required: true
         description: Binary skill package artifact (ZIP or TGZ)
@@ -405,7 +430,10 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
         "410":
-          description: Version has been yanked and is no longer downloadable
+          description: |
+            Version has been yanked, failed its security scan, or its signature was
+            rejected (signer revoked), and is no longer downloadable. Administrators
+            can read it for forensics with `?forensic=true`; that access is audited.
           content:
             application/json:
               schema:
@@ -535,6 +563,167 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalError"
+
+  /namespaces/{namespace}/keys:
+    get:
+      operationId: listNamespaceKeys
+      summary: List trusted signing keys of a namespace
+      description: Public keys only. Requires namespace read access.
+      tags: [security]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: namespace
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Registered keys with lifecycle status (active, retired, revoked)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  keys:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TrustedKey"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: registerNamespaceKey
+      summary: Register a trusted Ed25519 public key (administrator only)
+      description: |
+        The key id is derived as `sha256:` plus the hex sha256 of the raw public
+        key (identical to skil). A key id can be registered once per namespace and
+        is never revived after retirement or revocation. Audited.
+      tags: [security]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: namespace
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [public_key, usage]
+              properties:
+                public_key:
+                  type: string
+                  description: Base64 raw 32 byte Ed25519 public key
+                usage:
+                  type: string
+                  enum: [provenance, evidence]
+                key_id:
+                  type: string
+                  description: Optional; must equal the derived id or the request is refused.
+                description:
+                  type: string
+                not_after:
+                  type: string
+                  format: date-time
+      responses:
+        "201":
+          description: Key registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrustedKey"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /namespaces/{namespace}/keys/rotate:
+    post:
+      operationId: rotateNamespaceKey
+      summary: Replace a key (administrator only)
+      description: Registers the replacement and retires the old key atomically. Verifications the old key already produced stay valid.
+      tags: [security]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: namespace
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [key_id, new_public_key]
+              properties:
+                key_id:
+                  type: string
+                new_public_key:
+                  type: string
+                description:
+                  type: string
+                not_after:
+                  type: string
+                  format: date-time
+      responses:
+        "201":
+          description: Replacement registered, old key retired
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrustedKey"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /namespaces/{namespace}/keys/revoke:
+    post:
+      operationId: revokeNamespaceKey
+      summary: Revoke a key (administrator only)
+      description: |
+        Terminal. Every version whose signature or scan evidence this key vouched
+        for becomes `rejected` and is no longer downloadable. Audited.
+      tags: [security]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: namespace
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [key_id, reason]
+              properties:
+                key_id:
+                  type: string
+                reason:
+                  type: string
+      responses:
+        "200":
+          description: Key revoked; impact counts returned
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
 components:
   securitySchemes:
@@ -707,7 +896,9 @@ components:
               description: Registry provides SHA256 checksums in responses
             signatures:
               type: boolean
-              description: Registry provides cryptographic artifact signatures
+              description: |
+                Registry verifies Ed25519 DSSE signatures server-side against
+                namespace-registered keys and derives `signature_status` itself.
             provenance:
               type: boolean
               description: Registry provides SLSA or equivalent provenance attestations
@@ -797,6 +988,30 @@ components:
           type: boolean
           description: True if the latest version is yanked
 
+    TrustedKey:
+      type: object
+      properties:
+        key_id:
+          type: string
+        namespace:
+          type: string
+        public_key:
+          type: string
+        usage:
+          type: string
+          enum: [provenance, evidence]
+        status:
+          type: string
+          enum: [active, retired, revoked]
+        not_after:
+          type: string
+          format: date-time
+        created_by:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
     SkillVersion:
       type: object
       title: SkillVersion
@@ -851,7 +1066,34 @@ components:
           example: "2024-03-15T14:30:00Z"
         signature:
           type: string
-          description: Cryptographic signature over the artifact, if available.
+          deprecated: true
+          description: Deprecated and never populated from client input. Use `signature_status` and `trust`.
+        signature_status:
+          type: string
+          enum: [unsigned, verified, rejected]
+          readOnly: true
+          description: |
+            Server-derived. `verified` only after the registry verified a DSSE
+            signature against a namespace key and the signed digest equals the
+            registry-computed digest. `rejected` once the signing key was revoked.
+            Allowed transitions: unsigned->verified, verified->rejected.
+        trust:
+          type: object
+          readOnly: true
+          description: Server-side verification record. Present only for verified versions.
+          properties:
+            signer_key_id:
+              type: string
+              example: "sha256:b8721f7082eff41e04503ec22b9c43141addd84ca9875752585871c433973afe"
+            signature_verified_at:
+              type: string
+              format: date-time
+            source_repository:
+              type: string
+            source_commit:
+              type: string
+            builder:
+              type: string
         provenance:
           type: string
           description: URI to SLSA or equivalent provenance attestation, if available.
