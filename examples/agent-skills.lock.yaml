@@ -28,7 +28,7 @@ skills:
     registry_url: https://skills.example.com
     artifact: dependency-audit-2.1.3.zip
     download_url: https://skills.example.com/api/v1/skills/default/dependency-audit/versions/2.1.3/download
-    sha256: a3f9c2e1d4b8f7a6c5e2d9b1f4a7c3e8d6b2f5a9c1e4d7b3f6a2c8e5d1b7f4a
+    sha256: a3f9c2e1d4b8f7a6c5e2d9b1f4a7c3e8d6b2f5a9c1e4d7b3f6a2c8e5d1b7f4a0
     package_type: zip
     compatible_with:
       - codex
