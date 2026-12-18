@@ -6,7 +6,7 @@
 
 `skillspec` is the vendor-neutral specification package for AI Agent Skills. It defines the common schemas, package layout rules, lockfile format, registry API contract, and compatibility conventions shared by the `skcr`, `skpm`, SkillForge, and `skforge` toolchain.
 
-This repository contains no implementation code. It is specification-first.
+This repository contains no implementation code that tools import. It is specification-first. The one exception is `tools/treedigest.py`, a small reference implementation. It exists only to generate and self-check the tree-digest test vectors (decision D1, [docs/decisions.md](docs/decisions.md)).
 
 ---
 
@@ -33,12 +33,27 @@ skillspec/
 ├── schemas/
 │   ├── skill.schema.json                  <- validates skill.yaml
 │   ├── agent-skills.schema.json           <- validates agent-skills.yaml
-│   ├── agent-skills-lock.schema.json      <- validates agent-skills.lock
-│   └── package-manifest.schema.json       <- validates manifest.json in artifacts
+│   ├── agent-skills-lock.schema.json      <- validates agent-skills.lock (v1, v2 with tree_digest)
+│   ├── package-manifest.schema.json       <- validates manifest.json in artifacts
+│   ├── dsse-envelope.schema.json          <- DSSE envelope used by every signed statement
+│   ├── skrun-receipt-v2.schema.json       <- signed execution receipt payload (D2)
+│   ├── security-event-v1.schema.json      <- chain security event (ADP Security Center ingest)
+│   ├── skgate-approval-v1.schema.json     <- reference copy of the skgate approval payload
+│   └── tree-digest-vectors.schema.json    <- format of vectors/tree-digest.json
 ├── openapi/
 │   └── registry-api-v1.openapi.yaml      <- registry HTTP API contract
 ├── docs/
-│   └── package-layout.md                  <- canonical source and package layout rules
+│   ├── package-layout.md                  <- canonical source and package layout rules
+│   ├── tree-digest.md                     <- normative tree digest of an unpacked package
+│   ├── payload-types.md                   <- DSSE payload type and key purpose registry
+│   ├── lockfile.md                        <- lockfile versions, tree_digest compatibility rules
+│   └── decisions.md                       <- recorded architecture decisions (D1, D2)
+├── vectors/
+│   └── tree-digest.json                   <- shared tree-digest vectors every implementer pins
+├── tools/
+│   ├── treedigest.py                      <- reference implementation (vectors only)
+│   └── gen_tree_digest_vectors.py         <- generates and self-checks the vectors
+├── tests/                                 <- contract and vector tests (make test)
 └── examples/
     ├── skill.yaml
     ├── agent-skills.yaml

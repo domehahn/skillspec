@@ -1,4 +1,4 @@
-.PHONY: validate validate-schemas validate-openapi validate-yaml lint help
+.PHONY: validate validate-schemas validate-openapi validate-yaml validate-vectors test vectors lint help
 
 help:
 	@echo "skillspec — AI Agent Skill Specification"
@@ -8,18 +8,19 @@ help:
 	@echo "  validate-schemas  Validate JSON Schema files are well-formed"
 	@echo "  validate-openapi  Validate OpenAPI document (requires vacuum or redocly)"
 	@echo "  validate-yaml     Validate YAML example files are well-formed"
+	@echo "  validate-vectors  Self-check vectors/tree-digest.json with the reference implementation"
+	@echo "  test              Run the contract and tree-digest tests (needs pyyaml, jsonschema)"
+	@echo "  vectors           Regenerate vectors/tree-digest.json (only after changing docs/tree-digest.md)"
 	@echo "  lint              Alias for validate"
 
-validate: validate-schemas validate-openapi validate-yaml
+validate: validate-schemas validate-openapi validate-yaml validate-vectors test
 	@echo "All validation passed."
 
 validate-schemas:
 	@echo "--- Validating JSON schemas ---"
 	@if command -v python3 >/dev/null 2>&1; then \
 		python3 -c "import json, sys; [json.load(open(f)) for f in sys.argv[1:]]" \
-			schemas/skill.schema.json \
-			schemas/agent-skills.schema.json \
-			schemas/agent-skills-lock.schema.json \
+			schemas/*.json vectors/*.json examples/*.json \
 		&& echo "JSON schemas: OK"; \
 	else \
 		echo "python3 not found; skipping JSON parse check"; \
@@ -44,11 +45,22 @@ validate-yaml:
 			examples/skill.yaml \
 			examples/agent-skills.yaml \
 			examples/agent-skills.lock.yaml \
+			examples/agent-skills.lock.v2.yaml \
 			examples/package/skill.yaml \
-			examples/package/CHANGELOG.md \
-		2>&1 && echo "YAML examples: OK" || echo "YAML validation failed (PyYAML required: pip install pyyaml)"; \
+		&& echo "YAML examples: OK"; \
 	else \
 		echo "python3 not found; skipping YAML parse check"; \
 	fi
+
+validate-vectors:
+	@echo "--- Self-checking tree-digest vectors ---"
+	python3 tools/gen_tree_digest_vectors.py --check
+
+test:
+	@echo "--- Contract and tree-digest tests ---"
+	python3 -m unittest discover -s tests -t . -v
+
+vectors:
+	python3 tools/gen_tree_digest_vectors.py
 
 lint: validate

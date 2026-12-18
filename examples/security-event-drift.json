@@ -1,0 +1,18 @@
+{
+  "schema": "skillchain.security-event/v1",
+  "id": "skwatch-9b2e4f6a8c0d1e3f5a7b9c1d3e5f7a9b",
+  "source": "skwatch",
+  "kind": "drift_detected",
+  "severity": "CRITICAL",
+  "occurred": "2026-12-01T10:20:00Z",
+  "project": "payments-api",
+  "subject": "sha256:b875cc1f70dfe77f7626fddda0cc7315643d851169cdf09a104d6233e0888ff5",
+  "environment": "production",
+  "tenant": "default",
+  "skill": "default/gitlab-policy-reviewer@1.5.2",
+  "package_digest": "sha256:b875cc1f70dfe77f7626fddda0cc7315643d851169cdf09a104d6233e0888ff5",
+  "tree_digest": "sha256:b24c0a7def354191f13754c422bba11ec458c63378412c9e8ea4a0332aa5dfba",
+  "expected_tree_digest": "sha256:0dc5d8a2fb332ca98a49a9d5ec09d1bf0c87a6e85a9c9ebac74e35ffdb6f45c8",
+  "decision_id": "dec-01JF8Z6Q3W2V5K7M9N1P3R5T7X",
+  "rule_id": "skwatch/tree-digest"
+}

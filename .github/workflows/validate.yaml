@@ -108,3 +108,18 @@ jobs:
 
       - name: Run make validate-schemas and validate-yaml
         run: make validate-schemas validate-yaml
+
+  contracts:
+    name: Tree-digest vectors and contract tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: pip install pyyaml jsonschema cryptography
+
+      - name: Self-check tree-digest vectors (reference implementation)
+        run: make validate-vectors
+
+      - name: Contract and tree-digest tests
+        run: make test

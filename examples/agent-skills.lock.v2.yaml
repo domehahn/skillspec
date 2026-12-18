@@ -1,0 +1,21 @@
+# Lockfile version 2: every entry carries tree_digest (docs/lockfile.md).
+version: 2
+generated_by: skpm/0.4.0
+
+skills:
+  - namespace: default
+    name: gitlab-policy-reviewer
+    version: "1.5.2"
+    constraint: "^1.5.0"
+    source: company-skillforge
+    registry_type: skillforge
+    registry_url: https://skills.example.com
+    artifact: gitlab-policy-reviewer-1.5.2.tgz
+    download_url: https://skills.example.com/api/v1/skills/default/gitlab-policy-reviewer/versions/1.5.2/download
+    sha256: b875cc1f70dfe77f7626fddda0cc7315643d851169cdf09a104d6233e0888ff5
+    tree_digest: sha256:0dc5d8a2fb332ca98a49a9d5ec09d1bf0c87a6e85a9c9ebac74e35ffdb6f45c8
+    package_type: tgz
+    compatible_with:
+      - claude-code
+    installed_to:
+      - .claude/skills/gitlab-policy-reviewer
