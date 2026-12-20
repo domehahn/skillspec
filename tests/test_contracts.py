@@ -63,6 +63,28 @@ class AllSchemas(unittest.TestCase):
                 jsonschema.validate(example(data), schema(s))
 
 
+class PackageManifest(Base):
+    SCHEMA = "package-manifest.schema.json"
+    DOC = {"spec_version": 1, "name": "my-skill", "namespace": "default", "version": "1.1.0-rc.1", "package_type": "zip",
+           "files": ["CHANGELOG.md", "SKILL.md", "VERSION", "checksums.txt", "manifest.json", "skill.yaml"]}
+
+    def test_what_skpm_writes_is_valid_without_sha256(self):
+        # manifest.json sits inside the archive and cannot carry the digest of that archive (regression: sha256 was required)
+        self.ok(self.DOC)
+
+    def test_a_pre_release_version_is_valid_and_malformed_versions_are_not(self):
+        for v in ("1.0.0", "1.1.0-rc.1", "1.0.0-alpha.beta.1"):
+            self.ok({**self.DOC, "version": v})
+        for v in ("1.0.0-", "1.0.0-01", "1.0", "v1.0.0"):
+            self.bad({**self.DOC, "version": v})
+
+    def test_files_stay_required_and_sha256_keeps_its_format_when_present(self):
+        self.bad({k: v for k, v in self.DOC.items() if k != "files"})
+        self.bad({**self.DOC, "files": []})
+        self.ok({**self.DOC, "sha256": "a" * 64})
+        self.bad({**self.DOC, "sha256": "sha256:" + "a" * 64})
+
+
 class Lockfile(Base):
     SCHEMA = "agent-skills-lock.schema.json"
     TD = "sha256:0dc5d8a2fb332ca98a49a9d5ec09d1bf0c87a6e85a9c9ebac74e35ffdb6f45c8"

@@ -117,6 +117,8 @@ When `skpm package` runs, it produces an archive (ZIP or TGZ) containing the ski
 
 Generated during packaging. Contains a snapshot of the skill metadata and packaging context. Validated against [`schemas/package-manifest.schema.json`](../schemas/package-manifest.schema.json).
 
+It does not carry the package digest: `manifest.json` is inside the archive and cannot contain the SHA-256 of the archive that holds it. The package digest is recorded by the registry and in the lockfile (`sha256`). The optional `sha256` field is informational only and must not be used to verify the archive.
+
 ```json
 {
   "name": "gitlab-policy-reviewer",
