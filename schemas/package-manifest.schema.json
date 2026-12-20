@@ -10,7 +10,6 @@
     "namespace",
     "version",
     "package_type",
-    "sha256",
     "files"
   ],
   "additionalProperties": false,
@@ -45,7 +44,7 @@
     },
     "sha256": {
       "type": "string",
-      "description": "SHA256 digest of the complete artifact archive in lowercase hexadecimal. This value is set by the packaging tool after the archive is sealed and matches the digest registered with the registry.",
+      "description": "Optional and informational only. manifest.json is inside the archive, so it cannot carry the digest of the archive that contains it: the package digest (SHA-256 of the archive bytes) is recorded by the registry and in the lockfile `sha256`, never read from here. Packagers SHOULD omit it; a consumer MUST NOT use it to verify the archive.",
       "pattern": "^[0-9a-f]{64}$",
       "examples": ["b875cc1f70dfe77f7626fddda0cc7315643d851169cdf09a104d6233e0888ff5"]
     },
