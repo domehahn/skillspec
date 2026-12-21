@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://skillspec.dev/schemas/prerelease-admission-vectors.schema.json",
+  "title": "Pre-release admission test vectors (docs/prerelease.md, contract version 1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "contract", "production_names", "vectors"],
+  "properties": {
+    "$schema": {"type": "string"},
+    "contract": {"const": 1},
+    "production_names": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+    "vectors": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "version", "environment", "authorized", "production_mode", "expect"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "version": {"type": ["string", "null"]},
+          "environment": {"type": "string"},
+          "authorized": {"type": "array", "items": {"type": "string"}},
+          "production_mode": {"type": "boolean"},
+          "signed_version": {"type": ["string", "null"]},
+          "require_signed_version": {"type": "boolean"},
+          "expect": {"enum": ["admit", "version-invalid", "version-missing", "prerelease-in-production", "prerelease-not-authorized",
+                              "config-production-authorized", "evidence-version-mismatch", "evidence-version-unsigned"]}
+        }
+      }
+    }
+  }
+}

@@ -39,6 +39,7 @@ skillspec/
 │   ├── skrun-receipt-v2.schema.json       <- signed execution receipt payload (D2)
 │   ├── security-event-v1.schema.json      <- chain security event (ADP Security Center ingest)
 │   ├── skgate-approval-v1.schema.json     <- reference copy of the skgate approval payload
+│   ├── prerelease-admission-vectors.schema.json <- format of vectors/prerelease-admission.json
 │   └── tree-digest-vectors.schema.json    <- format of vectors/tree-digest.json
 ├── openapi/
 │   └── registry-api-v1.openapi.yaml      <- registry HTTP API contract
@@ -49,6 +50,7 @@ skillspec/
 │   ├── lockfile.md                        <- lockfile versions, tree_digest compatibility rules
 │   └── decisions.md                       <- recorded architecture decisions (D1, D2)
 ├── vectors/
+│   ├── prerelease-admission.json          <- pre-release/production admission vectors (docs/prerelease.md)
 │   └── tree-digest.json                   <- shared tree-digest vectors every implementer pins
 ├── tools/
 │   ├── treedigest.py                      <- reference implementation (vectors only)
