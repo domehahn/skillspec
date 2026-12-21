@@ -241,7 +241,9 @@ Platform output should be committed to the consuming project repository if the t
 2. A version increment (however small) requires a `CHANGELOG.md` entry.
 3. Published versions are immutable. A published `1.5.2` cannot be changed.
 4. To fix a published version, publish `1.5.3`.
-5. Pre-release versions (e.g. `1.5.3-beta.1`) may be used during development but must not be the default resolved version for production consumers.
+5. Pre-release versions (e.g. `1.5.3-beta.1`) are admitted only in explicitly authorized non-production environments, never in production, and
+   are never selected by `latest` or a floating reference. Build metadata (`+...`) is refused. Normative rules, reason codes and test vectors:
+   [prerelease.md](prerelease.md).
 
 ---
 

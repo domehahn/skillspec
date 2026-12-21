@@ -28,8 +28,8 @@
     },
     "version": {
       "type": "string",
-      "description": "Skill version following Semantic Versioning. Stable releases use MAJOR.MINOR.PATCH. Pre-release identifiers (e.g. -beta.1) and build metadata (+build.42) are allowed for development and pre-release distribution, but registries and resolvers should prefer stable versions when resolving constraints for production. Must match the VERSION file exactly.",
-      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$",
+      "description": "Skill version following Semantic Versioning. Stable releases use MAJOR.MINOR.PATCH. Pre-release identifiers (e.g. -beta.1) are allowed for development and pre-release distribution in explicitly authorized non-production environments only; production admits stable versions only, and build metadata (+...) is refused (docs/prerelease.md). Must match the VERSION file exactly.",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?$",
       "examples": ["1.5.0", "2.0.0-beta.1", "1.0.0+build.42"]
     },
     "description": {
