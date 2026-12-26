@@ -54,6 +54,7 @@ jobs:
           import yaml, pathlib, sys
           files = [
               'examples/skill.yaml',
+              'examples/hook.yaml',
               'examples/agent-skills.yaml',
               'examples/agent-skills.lock.yaml',
               'examples/package/skill.yaml',
@@ -77,6 +78,7 @@ jobs:
 
           cases = [
               ('examples/skill.yaml',              'schemas/skill.schema.json'),
+              ('examples/hook.yaml',               'schemas/skill.schema.json'),
               ('examples/package/skill.yaml',       'schemas/skill.schema.json'),
               ('examples/agent-skills.yaml',        'schemas/agent-skills.schema.json'),
               ('examples/agent-skills.lock.yaml',   'schemas/agent-skills-lock.schema.json'),
