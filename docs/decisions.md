@@ -37,3 +37,24 @@ it.
   - v1 is accepted only for receipts issued before the cut-over, and never as proof of a production run after it.
   - skrun refuses production runs without a receipt key, and the key does not come from an environment variable.
 - **Repos that must change:** skrun (WP4), sktrace (WP9), ADP (WP13a), and skil, whose `SKRunReceiptV1` model has never matched skrun.
+
+## D3. Hooks are an artifact kind of their own
+
+- **Decided (operator decision 2026-12-25):** the supply chain knows the artifact kinds `skill` and `hook`. A hook package declares
+  `kind: hook` and its hook contract (events, input and output contracts, command, timeout) in `skill.yaml`. The kind is signed into the
+  security evidence (`subject.artifact_type`), into the admission decision and into the execution authorization (`artifact_kind`), and
+  skrun refuses a kind mismatch. Normative text: [artifact-kinds.md](artifact-kinds.md).
+- **Rejected:**
+  - Keeping hooks as `kind: skill` packages bound only by digest in the consumer's hook manifest. Nothing in the chain could then tell an
+    authorization to read instructions from an authorization to execute a program.
+  - A second package format (SkillForge `artifact.yaml`) for hooks. skpm, skil, skgate and skrun work on one package layout and one
+    tree digest.
+  - New payload types for hook decisions and authorizations. The kind is one optional member, omitted for skills, so existing skill
+    decisions do not change and a strict verifier that predates the contract refuses a hook.
+- **Consequences:**
+  - `skill` stays the default when `kind` is absent, so every existing package keeps its kind and its digests. `hook` is explicit only.
+  - No admission rule depends on the kind. A policy admits hooks only when it lists the kind (`artifact_kinds`).
+  - `manifest.json` does not carry the kind (one source: `skill.yaml`).
+- **Repos that must change:** skillspec (this contract), skpm (package and install), skil (evidence), SkillForge (publish and evidence
+  binding), skgate (decision, policy, authorization), skrun (verification and execution), then ADP (hook executor) and the strict verifiers
+  of decisions and authorizations (skvault `pkg/gateauth`, sktrace, skeval) before they are given hook artifacts.

@@ -61,6 +61,11 @@ them in separate trust lists.
 | `application/vnd.skillchain.security-event.v1+json` | [`schemas/security-event-v1.schema.json`](../schemas/security-event-v1.schema.json) | `event-signer` | skwatch (WP8); skgate, skil, skeval, skvault MAY use it | ADP Security Center (once it verifies signatures), SIEM | **specified**, to implement |
 | `application/vnd.skwatch.event.v1+json` | skwatch `docs/DESIGN_WATCHER.md` (`skwatch.event/v1`) | — | — | — | **withdrawn before use**: its fields (`event_id`, `kind: drift`, `timestamp`) are refused by ADP's ingest (422). Use the security event type above |
 
+Artifact kind ([artifact-kinds.md](artifact-kinds.md), decision D3): the security evidence carries the kind of the package in
+`subject.artifact_type` (`skill-package`, `hook-package`). The decision (v1, v1.1) and the execution authorization carry the optional
+member `artifact_kind`, present with the value `hook` for a hook and omitted for a skill. No payload type changes: a verifier that does
+not know the member refuses the statement under rule 3, so it never treats a hook as a skill.
+
 ## 3. Signatures that are not DSSE (to be removed)
 
 | what | format | replacement |

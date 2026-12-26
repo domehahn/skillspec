@@ -55,6 +55,8 @@ Required fields: `name`, `version`, `description`, `compatible_with`, `entrypoin
 
 See [schemas/skill.schema.json](../schemas/skill.schema.json) for the full schema.
 
+Optional `kind` (`skill`, the default, or `hook`) and, for a hook, the `hook` contract: see [artifact-kinds.md](artifact-kinds.md).
+
 ### CHANGELOG.md
 
 Version history following [Keep a Changelog](https://keepachangelog.com/) conventions. Must contain an entry for the current version before a package can be published.

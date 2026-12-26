@@ -71,6 +71,80 @@
       "minLength": 1,
       "examples": ["SKILL.md"]
     },
+    "kind": {
+      "type": "string",
+      "description": "Artifact kind of the package (docs/artifact-kinds.md). Absent means 'skill'. 'hook' is never a default: a hook package states it and must then carry the hook contract in 'hook'. The kind is signed into the security evidence (subject.artifact_type), the admission decision and the execution authorization (artifact_kind); a package of one kind is never executed as the other.",
+      "enum": ["skill", "hook"],
+      "default": "skill"
+    },
+    "hook": {
+      "type": "object",
+      "description": "The hook contract. Required when kind is 'hook', refused otherwise.",
+      "additionalProperties": false,
+      "required": ["events", "input_contracts", "output_contract", "command", "timeout_seconds"],
+      "properties": {
+        "events": {
+          "type": "array",
+          "description": "Lifecycle events (hook points) the hook may be bound to. A consumer never fires the hook on an event that is not listed.",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]*(?:[.-][A-Za-z0-9]+)*$",
+            "maxLength": 64
+          },
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "examples": [["PreToolUse"], ["PreCommit", "PostCI"]]
+        },
+        "input_contracts": {
+          "type": "array",
+          "description": "Versioned input contracts the hook accepts, '<Name>/v<N>'. A consumer hands in an input of one of these contracts only.",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9.-]*/v[1-9][0-9]*$",
+            "maxLength": 96
+          },
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "examples": [["PreToolUse/v1"]]
+        },
+        "output_contract": {
+          "type": "string",
+          "description": "Versioned output contract of the hook's answer, '<Name>/v<N>'.",
+          "pattern": "^[A-Za-z][A-Za-z0-9.-]*/v[1-9][0-9]*$",
+          "maxLength": 96,
+          "examples": ["hook-decision/v1"]
+        },
+        "command": {
+          "type": "array",
+          "description": "argv of the hook. command[0] is the relative path of a regular file inside the package (never absolute, no '..' segment, no backslash); the other entries are fixed arguments. The runtime still decides whether it runs at all (admitted commands, executable pins).",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "minItems": 1,
+          "maxItems": 32,
+          "examples": [["bin/hook"], ["bin/hook", "--strict"]]
+        },
+        "timeout_seconds": {
+          "type": "integer",
+          "description": "Upper bound of one invocation in seconds. A consumer may run the hook with a shorter limit, never a longer one.",
+          "minimum": 1,
+          "maximum": 3600
+        }
+      },
+      "examples": [
+        {
+          "events": ["PreToolUse"],
+          "input_contracts": ["PreToolUse/v1"],
+          "output_contract": "hook-decision/v1",
+          "command": ["bin/hook"],
+          "timeout_seconds": 30
+        }
+      ]
+    },
     "owners": {
       "type": "array",
       "description": "Team or individual identifiers responsible for maintaining this skill.",
@@ -152,6 +226,16 @@
       ]
     }
   },
+  "allOf": [
+    {
+      "if": {
+        "required": ["kind"],
+        "properties": { "kind": { "const": "hook" } }
+      },
+      "then": { "required": ["hook"] },
+      "else": { "not": { "required": ["hook"] } }
+    }
+  ],
   "examples": [
     {
       "name": "gitlab-policy-reviewer",

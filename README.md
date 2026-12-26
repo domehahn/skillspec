@@ -48,7 +48,8 @@ skillspec/
 │   ├── tree-digest.md                     <- normative tree digest of an unpacked package
 │   ├── payload-types.md                   <- DSSE payload type and key purpose registry
 │   ├── lockfile.md                        <- lockfile versions, tree_digest compatibility rules
-│   └── decisions.md                       <- recorded architecture decisions (D1, D2)
+│   ├── artifact-kinds.md                  <- artifact kinds skill and hook, the hook contract
+│   └── decisions.md                       <- recorded architecture decisions (D1, D2, D3)
 ├── vectors/
 │   ├── prerelease-admission.json          <- pre-release/production admission vectors (docs/prerelease.md)
 │   └── tree-digest.json                   <- shared tree-digest vectors every implementer pins
