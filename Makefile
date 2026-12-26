@@ -43,6 +43,7 @@ validate-yaml:
 	@if command -v python3 >/dev/null 2>&1; then \
 		python3 -c "import yaml, sys; [yaml.safe_load(open(f)) for f in sys.argv[1:]]" \
 			examples/skill.yaml \
+			examples/hook.yaml \
 			examples/agent-skills.yaml \
 			examples/agent-skills.lock.yaml \
 			examples/agent-skills.lock.v2.yaml \

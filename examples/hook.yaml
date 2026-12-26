@@ -1,0 +1,25 @@
+name: protected-path-guard
+namespace: default
+version: 1.0.0
+description: Denies a tool call that would write below a protected path.
+kind: hook
+hook:
+  events:
+    - PreToolUse
+  input_contracts:
+    - PreToolUse/v1
+  output_contract: hook-decision/v1
+  command:
+    - bin/hook
+  timeout_seconds: 30
+entrypoint: SKILL.md
+compatible_with:
+  - generic
+owners:
+  - platform-security
+license: MIT
+security:
+  requires_network: false
+  requires_secrets: false
+  writes_files: false
+  runs_commands: true

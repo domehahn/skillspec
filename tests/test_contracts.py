@@ -49,6 +49,7 @@ class AllSchemas(unittest.TestCase):
     def test_examples(self):
         cases = [
             ("skill.yaml", "skill.schema.json"),
+            ("hook.yaml", "skill.schema.json"),
             ("package/skill.yaml", "skill.schema.json"),
             ("agent-skills.yaml", "agent-skills.schema.json"),
             ("agent-skills.lock.yaml", "agent-skills-lock.schema.json"),
@@ -61,6 +62,57 @@ class AllSchemas(unittest.TestCase):
         for data, s in cases:
             with self.subTest(data):
                 jsonschema.validate(example(data), schema(s))
+
+
+class ArtifactKind(Base):
+    """docs/artifact-kinds.md: `skill` is the default, `hook` is explicit and carries the hook contract; neither is accepted as the other."""
+    SCHEMA = "skill.schema.json"
+    HOOK = {"events": ["PreToolUse"], "input_contracts": ["PreToolUse/v1"], "output_contract": "hook-decision/v1", "command": ["bin/hook"],
+            "timeout_seconds": 30}
+
+    def skill(self, **kw):
+        d = {"name": "my-skill", "version": "1.0.0", "description": "x", "compatible_with": ["generic"], "entrypoint": "SKILL.md"}
+        d.update(kw)
+        return {k: v for k, v in d.items() if v is not None}
+
+    def test_a_skill_without_kind_stays_valid_and_explicit_skill_is_the_same(self):
+        self.ok(self.skill())
+        self.ok(self.skill(kind="skill"))
+        self.ok(example("skill.yaml"))
+        self.assertNotIn("kind", example("skill.yaml"))               # existing packages do not change
+
+    def test_hook_example_and_contract(self):
+        self.ok(example("hook.yaml"))
+        self.ok(self.skill(kind="hook", hook=self.HOOK))
+
+    def test_kind_confusion_is_refused_in_both_directions(self):
+        self.bad(self.skill(kind="hook"))                             # a hook without its contract
+        self.bad(self.skill(hook=self.HOOK))                          # a hook contract in a package that is a skill by default
+        self.bad(self.skill(kind="skill", hook=self.HOOK))            # ... or by declaration
+        for k in ("Hook", "hooks", "plugin", "", "skill-package"):
+            self.bad(self.skill(kind=k))
+            self.bad(self.skill(kind=k, hook=self.HOOK))
+
+    def test_hook_contract_members_are_all_required_and_bounded(self):
+        for missing in self.HOOK:
+            self.bad(self.skill(kind="hook", hook={k: v for k, v in self.HOOK.items() if k != missing}))
+        bad = [("events", []), ("events", ["PreToolUse", "PreToolUse"]), ("events", ["pre tool"]), ("events", ["1st"]),
+               ("input_contracts", []), ("input_contracts", ["PreToolUse"]), ("input_contracts", ["PreToolUse/v0"]),
+               ("output_contract", "hook-decision"), ("output_contract", ""), ("command", []), ("command", [""]), ("command", "bin/hook"),
+               ("timeout_seconds", 0), ("timeout_seconds", 3601), ("timeout_seconds", "30"), ("timeout_seconds", 1.5)]
+        for member, value in bad:
+            with self.subTest(member=member, value=value):
+                self.bad(self.skill(kind="hook", hook={**self.HOOK, member: value}))
+        self.bad(self.skill(kind="hook", hook={**self.HOOK, "secret_refs": {"A": "b"}}))   # the contract grants nothing: no extra members
+        for ok in (1, 3600):
+            self.ok(self.skill(kind="hook", hook={**self.HOOK, "timeout_seconds": ok}))
+
+    def test_the_spec_names_every_carrier_of_the_kind(self):
+        doc = (ROOT / "docs" / "artifact-kinds.md").read_text()
+        for needle in ("subject.artifact_type", "hook-package", "skill-package", "artifact_kind", "--artifact-kind",
+                       "SKGATE-ARTIFACT-KIND-MISMATCH", "SKGATE-ARTIFACT-KIND-NOT-ADMITTED"):
+            self.assertIn(needle, doc)
+        self.assertNotIn("kind", schema("package-manifest.schema.json")["properties"])     # one source of the kind: skill.yaml
 
 
 class PackageManifest(Base):
